@@ -13,7 +13,7 @@ Baetzel, J. (2026c)
 
 This repository preserves the historical May 2026 records. The manuscript, the 24 per-image PDFs and JSONs, `geometry_suite_summary.json` and the generator `kodak_geometry_pdfs.py` are unchanged. This README and METHODOLOGY.md have been corrected, the Paper II inputs have been added with commit provenance, and a read-only verification script has been added. See [CORRECTIONS.md](CORRECTIONS.md).
 
-Every archived angle, efficiency, fitted value and regression statistic reproduces from the Paper II records. The corrections concern interpretation: the BT.601-derived reference directions are not mutually orthogonal, so the transform is not a rotation; the chrominance principal axes carry a mean 9.59% of variance, below 5% in 9 of 24 images; and the regression is an in-sample descriptive fit.
+Every archived angle, efficiency, fitted value and regression statistic reproduces from the Paper II records. The corrections concern interpretation: the BT.601-derived reference directions are not mutually orthogonal, so the transform is not a rotation; PC2 and PC3 together account for a mean 9.59% of total variance, with their combined share below 5% in 9 of 24 images; and the regression is an in-sample descriptive fit.
 
 -----
 
@@ -44,7 +44,7 @@ Efficiency is the relative reduction in mean absolute inter-channel correlation 
 
 ## Definitions
 
-- **Principal axes and reference directions.** The KLT eigenvectors of each image form an orthonormal basis. The three BT.601-derived rows (Y, Cb, Cr), normalized to unit length, are fixed reference directions that are not mutually orthogonal: they lie 116.8°, 103.9° and 88.1° apart. BT.601 YCbCr is therefore a fixed linear transform, not a rotation.
+- **Principal axes and reference directions.** The KLT eigenvectors of each image form an orthonormal basis. The three BT.601-derived rows (Y, Cb, Cr), normalized to unit length, are fixed reference directions that are not mutually orthogonal: the directed-vector angles between them are 116.8° (Y–Cb), 103.9° (Y–Cr) and 88.1° (Cb–Cr), and the corresponding acute axis angles are 63.2°, 76.1° and 88.1°. BT.601 YCbCr is therefore a fixed linear transform, not a rotation.
 - **Axis angles.** Each θᵢ = arccos(|eᵢ · bᵢ|) is the acute angle (0°–90°) between two axes. The absolute value makes it independent of each eigenvector's arbitrary sign. It is not the angle between directed vectors, which ranges from 0° to 180°. The PC1↔Y, PC2↔Cb and PC3↔Cr pairings follow eigenvalue order. The total θ is the sum of the three angles, not a single three-dimensional rotation angle.
 - **Variance fractions.** PC1, PC2 and PC3 percentages are fractions of each image's total variance along its own principal axes. They are not the variances of the fixed Y, Cb and Cr channels.
 - **Fit and prediction.** R² is the proportion of the observed efficiency variance explained by the fitted model within these 24 images. The fitted values are not independently validated predictions.

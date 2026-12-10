@@ -28,7 +28,7 @@ Each row is normalized to unit length:
 | Cb | [-0.2708, -0.5317, 0.8025] |
 | Cr | [0.7608, -0.6371, -0.1237] |
 
-These reference directions are not mutually orthogonal: they lie 116.8° (Y–Cb), 103.9° (Y–Cr) and 88.1° (Cb–Cr) apart. The YCbCr transform is therefore a fixed linear transform, not a rotation. The KLT eigenvectors of each image form an orthonormal basis.
+These reference directions are not mutually orthogonal. The directed-vector angles between them are 116.8° (Y–Cb), 103.9° (Y–Cr) and 88.1° (Cb–Cr); the corresponding acute axis angles, the convention used for θᵢ in §2, are 63.2°, 76.1° and 88.1°. The YCbCr transform is therefore a fixed linear transform, not a rotation. The KLT eigenvectors of each image form an orthonormal basis.
 
 ### 2. Axis Angles
 

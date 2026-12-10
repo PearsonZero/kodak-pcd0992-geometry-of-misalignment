@@ -149,6 +149,9 @@ CASES = [
     ("dimensionality tier altered", rec("kodim02", set_path(["dimensionality_tier"], "Two-dimensional")), "[carried_forward]"),
     # Suite summary
     ("coefficient altered", suite(set_path(["regression", "coefficients", "theta2"], -15.75)), "[regression]"),
+    ("θ₁ coefficient stored at reduced precision (1.09)",
+     suite(set_path(["regression", "coefficients", "theta1"], 1.09)), "[regression]"),
+    ("multiple R stored at reduced precision (0.76)", suite(set_path(["regression", "R"], 0.76)), "[regression]"),
     ("intercept altered", suite(set_path(["regression", "intercept"], 74.9)), "[regression]"),
     ("R² altered", suite(set_path(["regression", "R_squared"], 0.5778)), "[regression]"),
     ("angular statistic altered", suite(set_path(["angular_range_statistics", "PC2_Cb", "std"], 15.7)), "[angular_statistics]"),
@@ -167,6 +170,7 @@ CASES = [
     ("CORRECTIONS tier membership", edit_text("CORRECTIONS.md", "kodim18, kodim19 |", "kodim18, kodim21 |"), "[docs]"),
     ("CORRECTIONS total convention", edit_text("CORRECTIONS.md", "| kodim22 | 110.80° | 110.79° |\n", ""), "[docs]"),
     ("CORRECTIONS two-predictor R²", edit_text("CORRECTIONS.md", "| 0.300, 0.288, 0.294 |", "| 0.576, 0.288, 0.294 |"), "[docs]"),
+    ("CORRECTIONS acute axis angle", edit_text("CORRECTIONS.md", "| 63.2°, 76.1°, 88.1° |", "| 63.2°, 76.1°, 91.9° |"), "[docs]"),
     ("CORRECTIONS.md missing", lambda r: (r / "CORRECTIONS.md").unlink(), "[docs]"),
 ]
 

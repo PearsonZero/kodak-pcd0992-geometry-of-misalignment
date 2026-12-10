@@ -17,7 +17,7 @@ Every archived angle, total, energy-weighted angle, efficiency, fitted value, re
 
 | # | Location | As published | Corrected |
 |---|---|---|---|
-| 1 | README; Abstract; §1–§2 | KLT and BT.601 both operate as rotations of the RGB coordinates | The KLT eigenvectors form an orthonormal basis. The normalized BT.601-derived rows are not mutually orthogonal (116.8°, 103.9°, 88.1° apart), so BT.601 YCbCr is a fixed linear transform, not a rotation (§5) |
+| 1 | README; Abstract; §1–§2 | KLT and BT.601 both operate as rotations of the RGB coordinates | The KLT eigenvectors form an orthonormal basis. The normalized BT.601-derived rows are not mutually orthogonal (directed-vector angles 116.8°, 103.9°, 88.1°; acute axis angles 63.2°, 76.1°, 88.1°), so BT.601 YCbCr is a fixed linear transform, not a rotation (§5) |
 | 2 | README; Abstract; §4.3 | The chrominance axes carry less than 5% of total variance; luminance more than 95% | PC2 + PC3 carry a mean 9.59% (1.58%–30.72%), below 5% in 9 of 24 images; PC1 exceeds 95% in 9 of 24 (§6). These are principal-axis variance fractions, not variances of the fixed Y, Cb and Cr channels |
 | 3 | §4.3 | PC1 "typically captures 85–98%" | 69.27%–98.42%; 18 of 24 images lie within 85–98% |
 | 4 | §4.3 | The energy-weighted angle "collapses to approximately the PC1↔Y misalignment alone" | The two correlate at r = 0.780 and differ by up to 9.84°; their R² values against efficiency are 0.0074 and 0.185 |
@@ -82,6 +82,8 @@ Cb = [-0.168736, -0.331264,  0.5      ]
 Cr = [ 0.5,      -0.418688, -0.081312 ]
 ```
 
+The normalized rows are not mutually orthogonal. The directed-vector angles between them, arccos(bᵢ · bⱼ), are 116.8° (Y–Cb), 103.9° (Y–Cr) and 88.1° (Cb–Cr). The corresponding sign-invariant acute axis angles, arccos(|bᵢ · bⱼ|), the convention used for θᵢ below, are 63.2°, 76.1° and 88.1°.
+
 Each row and each eigenvector is normalized to unit length. θᵢ = arccos(|eᵢ · bᵢ|), with the argument clipped to [0, 1], gives the acute angle between the two axes in degrees, from 0° to 90°. The absolute value makes the angle independent of each eigenvector's arbitrary sign. The pairing PC1↔Y, PC2↔Cb, PC3↔Cr follows eigenvalue order. It is a convention. The manuscript's statement that the angles "empirically validate" it (§3.1) rests on θ₁ lying within a narrow band (21.89°–32.93°); θ₂ and θ₃ are both smaller than θ₁ in kodim13 and kodim20.
 
 The total θ is θ₁ + θ₂ + θ₃. It is not a single three-dimensional rotation angle between the two axis systems. The manuscript's statement that the fixed transform leaves residual correlation "in proportion to the angular distance" (§2) is not established: neither θ₂ nor θ₃ is individually associated with efficiency (§7).
@@ -104,7 +106,8 @@ These are each image's variance along its own principal axes. The variances of t
 
 | Statistic | Archived records |
 |---|---|
-| Angles between normalized BT.601-derived rows (Y–Cb, Y–Cr, Cb–Cr) | 116.8°, 103.9°, 88.1° |
+| Directed-vector angles between normalized BT.601-derived rows (Y–Cb, Y–Cr, Cb–Cr) | 116.8°, 103.9°, 88.1° |
+| Acute axis angles between the same rows (Y–Cb, Y–Cr, Cb–Cr) | 63.2°, 76.1°, 88.1° |
 | Bivariate r with efficiency: θ₁, θ₂, θ₃ | 0.430, −0.283, −0.258 |
 | Bivariate p with efficiency: θ₁, θ₂, θ₃ | 0.036, 0.18, 0.22 |
 | Energy-weighted angle vs efficiency | r = 0.086, p = 0.69 |
@@ -173,7 +176,7 @@ The per-image PDFs are unchanged. They contain the following statements, correct
 - **Inputs and provenance.** `upstream/paper2-3e6354a/` holds byte-identical copies of the 24 Paper II JSONs at commit `3e6354afe2f14238fffcbb549285d4dfb0604e40` of `PearsonZero/kodak-pcd0992-bt601-decorrelation-gap`. `upstream/paper2-3e6354a.sha256` records the source, commit, SHA-256 and Git blob SHA-1 of each. The blob IDs can be confirmed with `git ls-tree 3e6354a "PDF and JSON/"` in the Paper II repository, and `--paper2-repo DIR` compares the files with a local checkout. Verification needs no network access.
 - **Integrity.** A manifest of exactly the 51 historical files, with SHA-256 checks, and complete record and input populations.
 - **Reconstruction.** All 72 angles, 24 totals, 24 energy-weighted angles, 24 efficiencies, the coefficients, intercept, R and R², 24 fitted values, 24 residuals, the energy-weighted R², the 12 angular statistics and the tier thresholds and labels are recomputed from the inputs with the generator's conventions. The fit uses Householder QR. The carried-forward dimensionality tier, condition number and variance fractions must equal the inputs exactly.
-- **Acceptance tolerance.** Eigenvectors and correlations are stored to six decimals and eigenvalues to four. The verifier propagates these half-units to first order through each reconstruction, allows 5% for higher-order terms and adds the archived value's own half-unit. The approximate first-order tolerance on an angle is at most 5×10⁻⁵°. On the coefficients it reaches about 0.03, because θ₂ and θ₃ are nearly collinear.
+- **Acceptance tolerance.** Eigenvectors and correlations are stored to six decimals and eigenvalues to four. The verifier propagates these half-units to first order through each reconstruction, allows 5% for higher-order terms and adds the half-unit of the precision the generator writes (two decimals for angles, fitted values and residuals; four for the energy-weighted angle, intercept, R and R²; six for coefficients). A value stored at reduced precision therefore cannot widen its own tolerance. The approximate first-order tolerance on an angle is at most 5×10⁻⁵°. On the coefficients it reaches about 0.03, because θ₂ and θ₃ are nearly collinear.
 - **Observed result.** On December 9, 2026, all 144 per-image angles, totals, energy-weighted angles and efficiencies equal the reconstruction rounded to their stored precision, as do all 24 fitted values and residuals and all six regression values (three coefficients, intercept, R and R²).
 - **Documentation.** The README Key Findings table and the tables in §3, §4, §6, §7 and §8 are read and compared with values derived from the records.
 

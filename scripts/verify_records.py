@@ -105,6 +105,11 @@ RECORD_KEYS = {"image_id", "title", "dimensionality_tier", "condition_number",
                "variance_explained_pct", "angular_misalignment", "energy_weighted_angle",
                "decorrelation_efficiency_pct", "predicted_efficiency_3axis", "residual_pp",
                "diagnostic_tier"}
+# Decimal places written by the historical generator (write_summary): coefficients
+# round(·, 6); intercept, R and R² round(·, 4). Acceptance uses these, never the
+# decimal places of the value under verification.
+REG_DP = {"theta1": 6, "theta2": 6, "theta3": 6, "intercept": 4}
+R_DP = 4
 R_CRIT_DOC = 0.404   # nominal two-tailed critical |r| at p < 0.05, df = 22 (as published)
 ALPHA = 0.05
 
@@ -140,14 +145,6 @@ def num(d, *path):
     if isinstance(d, bool) or not isinstance(d, (int, float)) or not math.isfinite(d):
         raise ValueError(f"{'.'.join(map(str, path))} is not a finite number")
     return float(d)
-
-
-def dp_of(x):
-    s = repr(float(x))
-    if "e" in s:
-        return 0
-    frac = s.split(".")[1]
-    return 0 if frac == "0" else len(frac)
 
 
 def within(stored, value, tol):
@@ -592,10 +589,10 @@ def reconstruct(recs, ups, suite, rep, stats):
         rep.fail("suite_summary", f"regression block: {e}")
         return None
     for k, name in enumerate(("theta1", "theta2", "theta3", "intercept")):
-        rep.result("regression", within(coefs[k], out[k], tol[k] + H[dp_of(coefs[k])]),
+        rep.result("regression", within(coefs[k], out[k], tol[k] + H[REG_DP[name]]),
                    f"{name} stored {coefs[k]} vs reconstructed {out[k]:.8f} (tolerance {tol[k]:.2e})")
-    rep.result("regression", within(sR, out[4], tol[4] + H[4]), f"R stored {sR} vs reconstructed {out[4]:.6f}")
-    rep.result("regression", within(sR2, out[4] ** 2, 2 * out[4] * tol[4] + H[4]),
+    rep.result("regression", within(sR, out[4], tol[4] + H[R_DP]), f"R stored {sR} vs reconstructed {out[4]:.6f}")
+    rep.result("regression", within(sR2, out[4] ** 2, 2 * out[4] * tol[4] + H[R_DP]),
                f"R_squared stored {sR2} vs reconstructed {out[4] ** 2:.6f}")
     for k, i in enumerate(IDS):
         for tag, key, j in (("fitted", "pred", 6 + k), ("fitted", "resid", 30 + k)):
@@ -641,8 +638,9 @@ def reconstruct(recs, ups, suite, rep, stats):
     except KeyError as e:
         rep.fail("suite_summary", f"missing key {e}")
     stats["fit_tol"] = max(tol[:4])
-    stats["fit_exact"] = sum(round(out[k], dp_of(coefs[k])) == coefs[k] for k in range(4)) + \
-        (round(out[4], 4) == sR) + (round(out[4] ** 2, 4) == sR2)
+    stats["fit_exact"] = sum(round(out[k], REG_DP[n]) == coefs[k]
+                             for k, n in enumerate(("theta1", "theta2", "theta3", "intercept"))) + \
+        (round(out[4], R_DP) == sR) + (round(out[4] ** 2, R_DP) == sR2)
     stats["fitted_exact"] = sum(round(out[6 + k], 2) == recs[i]["pred"] and round(out[30 + k], 2) == recs[i]["resid"]
                                 for k, i in enumerate(IDS))
     return {"angles": angles, "eff": eff, "ew": ew, "fit": f, "t1": t1, "t2": t2}
@@ -851,7 +849,8 @@ def check_docs(d, readme, corrections, rep):
 
     # CORRECTIONS.md: statistics supporting the errata
     label_table("CORRECTIONS.md errata statistics", corrections, ("Statistic", "Archived records"), {
-        "Angles between normalized BT.601-derived rows (Y–Cb, Y–Cr, Cb–Cr)": list(d["bt_angles"]),
+        "Directed-vector angles between normalized BT.601-derived rows (Y–Cb, Y–Cr, Cb–Cr)": list(d["bt_angles"]),
+        "Acute axis angles between the same rows (Y–Cb, Y–Cr, Cb–Cr)": [min(a, 180 - a) for a in d["bt_angles"]],
         "Bivariate r with efficiency: θ₁, θ₂, θ₃": d["biv"],
         "Bivariate p with efficiency: θ₁, θ₂, θ₃": d["biv_p"],
         "Energy-weighted angle vs efficiency": [d["biv_ew"], d["biv_ew_p"]],
