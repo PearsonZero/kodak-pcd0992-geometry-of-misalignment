@@ -2,17 +2,17 @@
 
 ## Overview
 
-This document describes the computation pipeline used to generate all per-image geometry of misalignment results in this repository. Every metric is deterministic and reproducible using Python 3, NumPy, and matplotlib. No image-level processing is performed — the analysis operates entirely on the statistical outputs of the prior two papers in this series.
+This document describes the computation used to generate the per-image results in this repository. The analysis operates entirely on the per-image Paper II records; no image-level processing is performed. Every value is deterministic. Corrections to the historical text are listed in [CORRECTIONS.md](CORRECTIONS.md).
 
 ## Source Data
 
-Per-image gap analysis JSON files from Baetzel (2026b), each containing the PCA eigendecomposition (eigenvalues, eigenvectors, variance explained) originally computed in Baetzel (2026a) and the BT.601 YCbCr residual correlations. These JSON files are available in the [Paper 2 repository](https://github.com/PearsonZero/kodak-pcd0992-bt601-decorrelation-gap).
+The inputs are the 24 per-image gap-analysis JSON files of Baetzel (2026b), each containing the PCA eigendecomposition (eigenvalues, eigenvectors, variance explained, condition number) originally computed in Baetzel (2026a), the RGB and YCbCr mean absolute correlations, and the YCbCr residual correlations. Byte-identical copies from commit `3e6354a` of the [Paper II repository](https://github.com/PearsonZero/kodak-pcd0992-bt601-decorrelation-gap) are kept in `upstream/paper2-3e6354a/`, with their SHA-256 and Git blob identifiers in `upstream/paper2-3e6354a.sha256`.
 
 ## Pipeline
 
-### 1. BT.601 Reference Vectors
+### 1. BT.601-Derived Reference Directions
 
-The BT.601 coefficient matrix defines three row vectors in RGB space:
+The full-range JPEG/JFIF YCbCr coefficients derived from BT.601 define three row vectors in RGB space:
 
 ```
 Y  = [ 0.299,     0.587,     0.114    ]
@@ -20,7 +20,7 @@ Cb = [-0.168736, -0.331264,  0.5      ]
 Cr = [ 0.5,      -0.418688, -0.081312 ]
 ```
 
-Each row is normalized to unit length to produce the BT.601 reference directions:
+Each row is normalized to unit length:
 
 | Axis | Unit Vector |
 |---|---|
@@ -28,57 +28,61 @@ Each row is normalized to unit length to produce the BT.601 reference directions
 | Cb | [-0.2708, -0.5317, 0.8025] |
 | Cr | [0.7608, -0.6371, -0.1237] |
 
-### 2. Angular Misalignment Computation
+These reference directions are not mutually orthogonal: they lie 116.8° (Y–Cb), 103.9° (Y–Cr) and 88.1° (Cb–Cr) apart. The YCbCr transform is therefore a fixed linear transform, not a rotation. The KLT eigenvectors of each image form an orthonormal basis.
 
-For each of the 24 images, the three KLT eigenvectors from the PCA decomposition are normalized to unit length. The angular distance between each eigenvector and its corresponding BT.601 reference vector is computed as:
+### 2. Axis Angles
+
+For each image, each KLT eigenvector is normalized to unit length and compared with its paired reference direction:
 
 ```
-θᵢ = arccos( | eᵢ · bᵢ | )
+θᵢ = arccos( clip(| eᵢ · bᵢ |, 0, 1) )
 ```
 
-where eᵢ is the i-th KLT eigenvector and bᵢ is the i-th BT.601 unit vector. The absolute value of the dot product accounts for sign ambiguity in eigenvector direction, which is arbitrary and carries no geometric meaning. This produces three angles per image:
+where eᵢ is the i-th eigenvector and bᵢ the i-th unit reference direction. The absolute value removes the arbitrary sign of each eigenvector, and clipping guards the arccosine against rounding beyond 1. The result is the acute angle between the two axes, from 0° to 90°, in degrees. It is not the angle between directed vectors, which would range from 0° to 180°.
 
-* **θ₁ (PC1↔Y):** misalignment between the dominant principal component and the luminance axis
-* **θ₂ (PC2↔Cb):** misalignment between the second principal component and the blue chrominance axis
-* **θ₃ (PC3↔Cr):** misalignment between the third principal component and the red chrominance axis
+* **θ₁ (PC1↔Y):** first principal axis and the luminance direction
+* **θ₂ (PC2↔Cb):** second principal axis and the Cb direction
+* **θ₃ (PC3↔Cr):** third principal axis and the Cr direction
 
-The axis correspondence follows eigenvalue ordering: PC1 (largest variance) pairs with Y, PC2 and PC3 (descending) pair with Cb and Cr respectively.
+The pairing follows eigenvalue order. The total θ is θ₁ + θ₂ + θ₃; it is a sum of three axis angles, not a single three-dimensional rotation angle. Angles are computed from the six-decimal eigenvectors without intermediate rounding and stored to two decimals.
 
 ### 3. Energy-Weighted Composite Angle
-
-A single-scalar summary is computed as the variance-weighted sum of the three angular misalignments:
 
 ```
 θ_weighted = Σ (λᵢ / Σλ) · θᵢ
 ```
 
-where λᵢ are the eigenvalues from the PCA decomposition. This assigns importance to each axis in proportion to the variance it carries.
+where λᵢ are the eigenvalues. Each angle is weighted by the fraction of the image's variance along the corresponding principal axis. These variance fractions refer to the image's own principal axes, not to the fixed Y, Cb and Cr channels.
 
 ### 4. Decorrelation Efficiency
 
-Efficiency values are carried forward from the Paper 2 JSON files:
+Efficiency is computed from the stored Paper II values and rounded to one decimal before fitting:
 
 ```
 Efficiency = (RGB avg |r| − YCbCr avg |r|) / RGB avg |r| × 100
 ```
 
-### 5. Three-Axis Regression
+It measures statistical decorrelation (the reduction in mean absolute inter-channel correlation), not compression performance.
 
-An ordinary least-squares multiple regression is computed using all three angular misalignments as independent variables and decorrelation efficiency as the dependent variable (n = 24). The regression produces:
+### 5. Three-Angle Regression
 
-* **Coefficients** for θ₁, θ₂, θ₃, and intercept
-* **R² and R** for the overall model
-* **Per-image predicted efficiency** and residual
+An ordinary least-squares fit with intercept regresses the 24 efficiencies on the three unrounded angles. It produces the coefficients, R and R², and each image's fitted value and residual. R² is the proportion of observed efficiency variance explained by the fit within these 24 images. The fitted values are in-sample; they are not independently validated predictions. θ₂ and θ₃ are nearly collinear (r = 0.9993), so the individual coefficients are not interpreted as independent contributions. The overall F-test, adjusted R², coefficient tests, variance inflation factors and leave-one-out error are given in CORRECTIONS.md §3.
 
-A separate single-variable regression is computed using the energy-weighted composite angle for comparison.
+A separate single-predictor fit uses the energy-weighted composite angle.
 
 ### 6. Axis-Specific Residual Correlations
 
-Bivariate Pearson correlations are computed between each angular misalignment (θ₁, θ₂, θ₃) and each YCbCr residual correlation pair (|Y–Cb|, |Y–Cr|, |Cb–Cr|), producing a 3×3 correlation matrix. Statistical significance is assessed against the critical value r = 0.404 (p < 0.05, two-tailed, df = 22).
+Pearson correlations are computed between each angle (θ₁, θ₂, θ₃) and each absolute YCbCr residual correlation (|Y–Cb|, |Y–Cr|, |Cb–Cr|), giving a 3×3 matrix. The published threshold r = 0.404 is the nominal two-tailed critical value at p < 0.05 for one comparison (df = 22). Across the nine comparisons, three are nominally significant and none survives Bonferroni adjustment (CORRECTIONS.md §4).
 
 ### 7. Diagnostic Tiers
 
-Each image is assigned a diagnostic tier (Aligned / Moderate / Critical) based on its decorrelation efficiency relative to the suite distribution, using tercile boundaries computed from the sorted efficiency values.
+Aligned, Moderate and Critical are efficiency-based tiers. With the 24 efficiencies sorted in ascending order, the thresholds are the 9th and 17th values (53.0% and 61.9%), used as inclusive lower bounds:
+
+* **Critical:** efficiency below 53.0%
+* **Moderate:** efficiency at least 53.0% and below 61.9%
+* **Aligned:** efficiency at least 61.9%
+
+Each tier holds eight images. These tiers are distinct from the Paper I dimensionality tiers, which are carried forward unchanged.
 
 ## Output Format
 
@@ -86,25 +90,34 @@ Each image produces one JSON file containing:
 
 * Image ID, title, dimensionality tier, condition number
 * Variance explained per principal component
-* Angular misalignment: θ₁, θ₂, θ₃, and total degrees
+* θ₁, θ₂, θ₃ and their total
 * Energy-weighted angle
-* Decorrelation efficiency (measured)
-* Predicted efficiency (3-axis model) and residual
+* Decorrelation efficiency
+* Fitted efficiency (three-angle model) and residual
 * Diagnostic tier
 
-Each image produces one two-page PDF containing:
+Each image produces one two-page PDF:
 
-* **Page 1:** Predicted vs. actual efficiency scatter plot (all 24 images, this image highlighted); angular misalignment profile with suite range whiskers
-* **Page 2:** Model comparison (measured vs. 3-axis predicted vs. energy-weighted); axis-specific residual correlation table; key findings summary; global model equation
+* **Page 1:** fitted vs. measured efficiency for all 24 images, this image highlighted; the image's angular profile against the suite
+* **Page 2:** measured, three-angle fitted and energy-weighted fitted efficiency; the residual-correlation table; key figures; the global model equation
 
-One suite summary JSON aggregates regression parameters, angular range statistics, energy-weighted R², and diagnostic tier boundaries.
+One suite summary JSON records the regression parameters, the angular statistics, the energy-weighted R² and the diagnostic tier thresholds.
+
+## Reproduction
+
+```
+python3 scripts/verify_records.py
+python3 kodak_geometry_pdfs.py --input upstream/paper2-3e6354a --output ./paper3_output
+```
+
+Use a new output folder; the generator overwrites files of the same name and skips missing inputs. The regenerated JSONs are byte-identical to the archive. The PDFs contain the same values but depend on the rendering environment for their bytes.
 
 ## Dependencies
 
 | Package | Role |
 |---|---|
-| Python 3 | Runtime |
-| NumPy | Correlation, eigendecomposition, regression, angular computation |
+| Python 3 | Runtime; the verifier uses the standard library only |
+| NumPy | Angle computation and least-squares regression in the generator |
 | matplotlib | PDF generation (per-image data sheets) |
 
-No proprietary tools, no trained models, no parameters to tune. Every value is deterministic from the published per-image JSON outputs of Papers 1 and 2.
+No trained models and no tuned parameters. Every value is deterministic from the Paper II records.

@@ -5,27 +5,49 @@
 
 Baetzel, J. (2026c)
 
-> **Part 3 of the Kodak Inter-Channel Redundancy Series** — explains the per-image variation in BT.601 decorrelation efficiency documented in [Per-Image Decorrelation Efficiency of the BT.601 Fixed Transform](https://github.com/PearsonZero/kodak-pcd0992-bt601-decorrelation-gap) by measuring the angular distance between each image's KLT-optimal axes and BT.601's fixed axes.
+> **Part 3 of the Kodak Inter-Channel Redundancy Series** — measures the angles between each image's KLT principal axes and fixed BT.601-derived reference directions, alongside the per-image decorrelation efficiency documented in [Per-Image Decorrelation Efficiency of the BT.601 Fixed Transform](https://github.com/PearsonZero/kodak-pcd0992-bt601-decorrelation-gap).
 
----
+-----
 
-This repository contains the first per-image measurement of angular misalignment between the KLT eigenvectors and BT.601 coefficient vectors across all 24 images in the Kodak Lossless True Color Image Suite. Both transforms are rotations of the RGB coordinate system; the angular distance between them explains why BT.601 performs well on some images and poorly on others.
+## Research status — December 2026
 
-**Key result:** A three-axis angular misalignment model explains 57.6% of the per-image variance in BT.601 decorrelation efficiency (R² = 0.576, p < 0.001, n = 24). An energy-weighted reduction of the same angles to a single scalar — the standard intuition for summarizing multivariate misalignment — produces no predictive power (R² = 0.007). The chrominance axes, which carry less than 5% of total variance, exhibit over 54° of misalignment variation across the suite and drive the majority of the efficiency differences.
+This repository preserves the historical May 2026 records. The manuscript, the 24 per-image PDFs and JSONs, `geometry_suite_summary.json` and the generator `kodak_geometry_pdfs.py` are unchanged. This README and METHODOLOGY.md have been corrected, the Paper II inputs have been added with commit provenance, and a read-only verification script has been added. See [CORRECTIONS.md](CORRECTIONS.md).
+
+Every archived angle, efficiency, fitted value and regression statistic reproduces from the Paper II records. The corrections concern interpretation: the BT.601-derived reference directions are not mutually orthogonal, so the transform is not a rotation; the chrominance principal axes carry a mean 9.59% of variance, below 5% in 9 of 24 images; and the regression is an in-sample descriptive fit.
+
+-----
+
+This investigation measures the angles between each image's Karhunen–Loève transform (KLT) principal axes and fixed reference directions derived from BT.601 (full-range JPEG/JFIF coefficients), across the 24 photographs of the Kodak Lossless True Color Image Suite.
+
+A three-angle regression accounts for 57.6% of the variation in statistical decorrelation efficiency within the corpus (R² = 0.576, adjusted R² = 0.513, F(3,20) = 9.07, p < 0.001). An energy-weighted composite of the same angles accounts for 0.74%. This is an in-sample descriptive fit. The two chrominance angles are nearly collinear (r = 0.9993), so the individual coefficients are not interpreted separately.
+
+Across the suite, θ₂ (PC2↔Cb) spans 55.86° and θ₃ (PC3↔Cr) spans 54.97°, while θ₁ (PC1↔Y) spans 11.04°.
+
+The repository contains the per-image measurements, the regression results, the historical generation code and a read-only verifier for the archived records.
 
 ## Key Findings
 
 | Metric | Value |
 |---|---|
-| 3-axis model R² | 0.576 (p < 0.001) |
-| Energy-weighted model R² | 0.007 (no predictive power) |
-| θ₁ (PC1↔Y) range | 21.89° – 32.93° (narrow) |
-| θ₂ (PC2↔Cb) range | 23.89° – 79.75° (>54° spread) |
-| θ₃ (PC3↔Cr) range | 21.98° – 76.95° (>54° spread) |
-| Cb–Cr residual vs. any single axis | No significant correlation |
-| θ₂ and θ₃ coupling (from [6]) | r = 0.9993, slope ≈ 1.004 |
+| Three-angle model R² | 0.576 |
+| Adjusted R² | 0.513 |
+| Overall F-test | F(3, 20) = 9.07, p = 0.00054 |
+| Energy-weighted model R² | 0.0074 |
+| θ₁ (PC1↔Y) range | 21.89° – 32.93° (11.04°) |
+| θ₂ (PC2↔Cb) range | 23.89° – 79.75° (55.86°) |
+| θ₃ (PC3↔Cr) range | 21.98° – 76.95° (54.97°) |
+| θ₂–θ₃ correlation | r = 0.9993 |
 
-**See the data:** [kodim01](https://github.com/PearsonZero/kodak-pcd0992-geometry-of-misalignment/blob/main/PDF%20and%20JSON/kodim01_geometry.pdf) (strongly one-dimensional — θ₂ = 67.54°, efficiency = 53.0%) · [kodim04](https://github.com/PearsonZero/kodak-pcd0992-geometry-of-misalignment/blob/main/PDF%20and%20JSON/kodim04_geometry.pdf) (peak chrominance misalignment — θ₂ = 79.75°, efficiency = 33.1%) · [kodim22](https://github.com/PearsonZero/kodak-pcd0992-geometry-of-misalignment/blob/main/PDF%20and%20JSON/kodim22_geometry.pdf) (best efficiency — 82.3%)
+Efficiency is the relative reduction in mean absolute inter-channel correlation (Avg |r|) from RGB to YCbCr, as measured in Paper II. It is a statistical decorrelation measure, not a compression measurement. Leave-one-out RMSE is 12.07 percentage points against 9.47 in-sample. No association between any single angle and the Cb–Cr residual reaches nominal significance. Detailed diagnostics are in [CORRECTIONS.md](CORRECTIONS.md) §3–§4.
+
+**See the data:** [kodim01](https://github.com/PearsonZero/kodak-pcd0992-geometry-of-misalignment/blob/main/PDF%20and%20JSON/kodim01_geometry.pdf) (strongly one-dimensional — θ₂ = 67.54°, efficiency = 53.0%) · [kodim04](https://github.com/PearsonZero/kodak-pcd0992-geometry-of-misalignment/blob/main/PDF%20and%20JSON/kodim04_geometry.pdf) (largest θ₂ — 79.75°, efficiency = 33.1%) · [kodim22](https://github.com/PearsonZero/kodak-pcd0992-geometry-of-misalignment/blob/main/PDF%20and%20JSON/kodim22_geometry.pdf) (highest efficiency — 82.3%)
+
+## Definitions
+
+- **Principal axes and reference directions.** The KLT eigenvectors of each image form an orthonormal basis. The three BT.601-derived rows (Y, Cb, Cr), normalized to unit length, are fixed reference directions that are not mutually orthogonal: they lie 116.8°, 103.9° and 88.1° apart. BT.601 YCbCr is therefore a fixed linear transform, not a rotation.
+- **Axis angles.** Each θᵢ = arccos(|eᵢ · bᵢ|) is the acute angle (0°–90°) between two axes. The absolute value makes it independent of each eigenvector's arbitrary sign. It is not the angle between directed vectors, which ranges from 0° to 180°. The PC1↔Y, PC2↔Cb and PC3↔Cr pairings follow eigenvalue order. The total θ is the sum of the three angles, not a single three-dimensional rotation angle.
+- **Variance fractions.** PC1, PC2 and PC3 percentages are fractions of each image's total variance along its own principal axes. They are not the variances of the fixed Y, Cb and Cr channels.
+- **Fit and prediction.** R² is the proportion of the observed efficiency variance explained by the fitted model within these 24 images. The fitted values are not independently validated predictions.
 
 ## What's in This Repo
 
@@ -33,47 +55,54 @@ This repository contains the first per-image measurement of angular misalignment
 /
 ├── README.md
 ├── METHODOLOGY.md
-├── baetzel_2026c_geometry_of_misalignment.pdf   ← Full paper
-├── kodak_geometry_pdfs.py                        ← PDF + JSON generator script
-└── PDF and JSON/
-    ├── geometry_suite_summary.json                ← Aggregate metrics + regression
-    ├── kodim01_geometry.json                      ← Per-image data (×24)
-    ├── kodim01_geometry.pdf                       ← Per-image data sheet (×24)
-    ├── ...
-    ├── kodim24_geometry.json
-    └── kodim24_geometry.pdf
+├── CORRECTIONS.md                                ← Corrections and verification record
+├── baetzel_2026c_geometry_of_misalignment.pdf   ← Full paper (historical)
+├── kodak_geometry_pdfs.py                        ← PDF + JSON generator (historical)
+├── PDF and JSON/
+│   ├── geometry_suite_summary.json                ← Aggregate metrics + regression
+│   ├── kodim01_geometry.json                      ← Per-image data (×24)
+│   ├── kodim01_geometry.pdf                       ← Per-image data sheet (×24)
+│   └── ...
+├── upstream/
+│   ├── paper2-3e6354a.sha256                      ← Provenance: source commit, SHA-256, Git blob
+│   └── paper2-3e6354a/kodim01_gap_analysis.json  ← Paper II inputs (×24, byte-identical)
+└── scripts/
+    ├── verify_records.py                          ← Read-only verifier
+    ├── test_verify_records.py                     ← Failure-case tests
+    └── historical_manifest.sha256                 ← SHA-256 of the 51 historical files
 ```
 
-Each per-image PDF contains two pages: (1) predicted vs. actual efficiency scatter plot with angular misalignment profile, and (2) model comparison, axis-specific residual correlations, key findings, and global model context. Each per-image JSON contains the angular misalignment measurements, predicted efficiency, residual, and diagnostic tier.
+Each per-image PDF has two pages: (1) fitted vs. measured efficiency with the image's angular profile, and (2) model comparison, axis-specific residual correlations, key figures and the global model. Each per-image JSON contains the three angles, their sum, the energy-weighted angle, the efficiency, the fitted value, the residual and the diagnostic tier.
+
+## Verification
+
+```
+python3 scripts/verify_records.py
+python3 scripts/test_verify_records.py
+```
+
+The verifier uses the Python standard library only. It checks the integrity of the historical files and of the Paper II inputs, reconstructs every archived angle, efficiency, regression statistic and summary value from those inputs, and compares the README and CORRECTIONS.md tables with the records. It verifies the archived records; it is not a pixel-level reproduction. Reports are written to a new folder under `verification_output/`. Optionally, `--paper2-repo DIR` also compares the inputs byte for byte with a local Paper II checkout at commit `3e6354a`.
 
 ## How to Reproduce
 
-Everything is independently verifiable from publicly available data.
+The generator operates only on the Paper II JSON records. The Kodak images and Pillow are not required.
 
-**Requirements:** 24 Kodak PNGs from [r0k.us/graphics/kodak/](http://r0k.us/graphics/kodak/), Python 3, NumPy, matplotlib, Pillow.
-
-**Steps:**
-
-1. Run the Paper 2 gap analysis script to generate the per-image JSON files (or use the published JSONs from the [Paper 2 repository](https://github.com/PearsonZero/kodak-pcd0992-bt601-decorrelation-gap))
-2. Run the geometry PDF generator:
+**Requirements:** Python 3, NumPy, matplotlib.
 
 ```
-python kodak_geometry_pdfs.py --input ./results --output ./paper3_output
+python3 scripts/verify_records.py
+python3 kodak_geometry_pdfs.py --input upstream/paper2-3e6354a --output ./paper3_output
 ```
 
-The script reads the per-image gap analysis JSONs, computes angular misalignment between KLT eigenvectors and BT.601 unit vectors, runs the three-axis regression and energy-weighted model, and generates all 24 per-image PDFs, 24 per-image JSONs, and the suite summary JSON.
-
-**No additional image processing is performed.** The script operates entirely on the statistical outputs of Papers 1 and 2. Every value is deterministic.
+Run the verifier first to confirm the inputs. Use a new output folder: the generator overwrites files of the same name and does not stop if an input is missing, so never point `--output` at `PDF and JSON/`. The regenerated JSONs are byte-identical to the archived JSONs. The regenerated PDFs contain the same values but are not byte-identical, because the rendering depends on the installed fonts and matplotlib version.
 
 ## Related Work
 
-**Paper 1:** Baetzel, J. (2026a). *Statistical Characterization of Inter-Channel Redundancy Structure in the Kodak Lossless True Color Image Suite.* Establishes per-image KLT ceiling, dimensionality tiers, and eigendecomposition baselines.
+**Paper 1:** Baetzel, J. (2026a). *Statistical Characterization of Inter-Channel Redundancy Structure in the Kodak Lossless True Color Image Suite.* Per-image covariance, eigendecomposition and dimensionality tiers.
 
-**Paper 2:** Baetzel, J. (2026b). *Per-Image Decorrelation Efficiency of the BT.601 Fixed Transform.* Measures BT.601 performance against KLT ceiling and documents the Cb–Cr residual structure.
+**Paper 2:** Baetzel, J. (2026b). *Per-Image Decorrelation Efficiency of the BT.601 Fixed Transform.* BT.601 decorrelation efficiency against the per-image KLT and the Cb–Cr residual structure.
 
-**Companion:** Baetzel, J. (2026). *The Orthogonal Constraint on Chrominance Axis Misalignment.* Establishes that θ₂ and θ₃ co-vary at r = 0.9993, constraining the misalignment space to two geometric degrees of freedom.
-
-**This paper** explains *why* BT.601 efficiency varies across the suite: the angular distance between each image's optimal axes and BT.601's fixed axes, with chrominance misalignment — not luminance — driving the differences.
+**Companion:** Baetzel, J. (2026). *The Orthogonal Constraint on Chrominance Axis Misalignment.* Examines the coupling of θ₂ and θ₃ (r = 0.9993 across the 24 images).
 
 ## References
 
